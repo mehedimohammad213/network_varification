@@ -44,6 +44,24 @@ uvicorn app:app --app-dir packages/network-api --host 0.0.0.0 --port 8000
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Paste a site link, choose smoke or full, click **Run check**, and read Expected vs Actual. The same run still writes `reports/smoke.html` (or `full.html`).
 
+On Windows PowerShell, after installing dependencies, the short command is:
+
+```powershell
+.\web.ps1
+```
+
+In Git Bash, use:
+
+```bash
+./web.sh
+```
+
+Alternatively, run the PowerShell launcher from Git Bash with:
+
+```bash
+powershell.exe -ExecutionPolicy Bypass -File ./web.ps1
+```
+
 API cheat sheet: `POST /api/runs`, `GET /api/runs/{id}`, `GET /docs`.
 
 ## Smoke and full (CLI)
