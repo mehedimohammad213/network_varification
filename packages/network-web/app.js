@@ -5,6 +5,7 @@ const runBtn = document.getElementById("runBtn");
 const runBtnSpinner = document.getElementById("runBtnSpinner");
 const runBtnLabel = document.getElementById("runBtnLabel");
 const loadingPanel = document.getElementById("loadingPanel");
+const loadingTimer = document.getElementById("loadingTimer");
 const metaEl = document.getElementById("meta");
 const summaryEl = document.getElementById("summary");
 const summaryStatus = document.getElementById("summaryStatus");
@@ -16,6 +17,35 @@ const errorBox = document.getElementById("errorBox");
 const rowsEl = document.getElementById("rows");
 
 let pollTimer = null;
+let elapsedTimer = null;
+let runStartedAt = null;
+
+function formatElapsed(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function updateElapsedTimer() {
+  if (runStartedAt == null) return;
+  loadingTimer.textContent = formatElapsed(performance.now() - runStartedAt);
+}
+
+function startElapsedTimer() {
+  stopElapsedTimer();
+  runStartedAt = performance.now();
+  updateElapsedTimer();
+  elapsedTimer = setInterval(updateElapsedTimer, 250);
+}
+
+function stopElapsedTimer() {
+  if (elapsedTimer) {
+    clearInterval(elapsedTimer);
+    elapsedTimer = null;
+  }
+  runStartedAt = null;
+}
 
 /** Plain-language copy for non-technical readers. Keyed by catalog id. */
 const CASE_COPY = {
@@ -185,6 +215,7 @@ function setBusy(busy) {
   loadingPanel.hidden = !busy;
   targetUrlEl.disabled = busy;
   suiteEl.disabled = busy;
+  if (!busy) stopElapsedTimer();
 }
 
 function showError(message) {
@@ -410,6 +441,7 @@ async function startRun() {
   }
 
   setBusy(true);
+  startElapsedTimer();
   stopPolling();
   rowsEl.innerHTML =
     '<tr class="empty"><td colspan="4">Waiting for results…</td></tr>';
