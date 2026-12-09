@@ -55,6 +55,13 @@ class RunManager:
             return None
         return self._runs.get(self._latest_id)
 
+    def active(self) -> RunState | None:
+        with self._lock:
+            run = self._runs.get(self._latest_id) if self._latest_id else None
+            if run and run.status in {"queued", "running"}:
+                return run
+            return None
+
     def start(self, suite: Suite, target_url: str) -> RunState:
         root = project_root()
         pasted = (target_url or "").strip()
@@ -79,6 +86,7 @@ class RunManager:
                 profile=display_profile,
                 suite=suite,
                 status="queued",
+                started_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 health_url=health,
                 target_url=pasted,
                 using_example_targets=False,
@@ -107,7 +115,6 @@ class RunManager:
     ) -> None:
         run = self._runs[run_id]
         run.status = "running"
-        run.started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         started = datetime.now(timezone.utc)
 
         checks_root = root / "packages" / "network-checks"

@@ -19,6 +19,9 @@ const rowsEl = document.getElementById("rows");
 let pollTimer = null;
 let elapsedTimer = null;
 let runStartedAt = null;
+let alertPollTimer = null;
+let alertElapsedTimer = null;
+let alertRunStartedAt = null;
 
 function formatElapsed(ms) {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -45,6 +48,47 @@ function stopElapsedTimer() {
     elapsedTimer = null;
   }
   runStartedAt = null;
+}
+
+function stopAlertTimer() {
+  if (alertElapsedTimer) {
+    clearInterval(alertElapsedTimer);
+    alertElapsedTimer = null;
+  }
+  if (alertPollTimer) {
+    clearInterval(alertPollTimer);
+    alertPollTimer = null;
+  }
+  alertRunStartedAt = null;
+}
+
+function updateAlertTimer() {
+  if (alertRunStartedAt == null) return;
+  const timer = document.getElementById("alreadyRunningTimer");
+  if (timer) timer.textContent = formatElapsed(Date.now() - alertRunStartedAt);
+}
+
+function showAlreadyRunning(run) {
+  stopAlertTimer();
+  alertRunStartedAt = Date.parse(run.started_at);
+  errorBox.hidden = false;
+  errorBox.innerHTML =
+    'A check is already running. Wait for it to finish. <span class="alert-timer">Elapsed <time id="alreadyRunningTimer">00:00</time></span>';
+  updateAlertTimer();
+  alertElapsedTimer = setInterval(updateAlertTimer, 250);
+  alertPollTimer = setInterval(async () => {
+    try {
+      const res = await fetch(`/api/runs/${run.id}`);
+      if (!res.ok) return;
+      const activeRun = await res.json();
+      if (!["queued", "running"].includes(activeRun.status)) {
+        stopAlertTimer();
+        errorBox.textContent = "The previous check has finished. You can run another check.";
+      }
+    } catch (_) {
+      /* Keep the alert timer running if a status poll is temporarily unavailable. */
+    }
+  }, 1500);
 }
 
 /** Plain-language copy for non-technical readers. Keyed by catalog id. */
@@ -220,10 +264,12 @@ function setBusy(busy) {
 
 function showError(message) {
   if (!message) {
+    stopAlertTimer();
     errorBox.hidden = true;
     errorBox.textContent = "";
     return;
   }
+  stopAlertTimer();
   errorBox.hidden = false;
   errorBox.textContent = message;
 }
@@ -457,7 +503,14 @@ async function startRun() {
   if (!res.ok) {
     let detail = await res.text();
     try {
-      detail = JSON.parse(detail).detail || detail;
+      const body = JSON.parse(detail);
+      const apiDetail = body.detail || detail;
+      if (res.status === 409 && apiDetail && typeof apiDetail === "object" && apiDetail.run) {
+        setBusy(false);
+        showAlreadyRunning(apiDetail.run);
+        return;
+      }
+      detail = typeof apiDetail === "string" ? apiDetail : apiDetail.message || detail;
     } catch (_) {
       /* keep text */
     }

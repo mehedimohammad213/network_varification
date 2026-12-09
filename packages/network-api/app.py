@@ -83,7 +83,11 @@ def api_start_run(body: StartRunBody) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        active = manager.active()
+        detail = {"message": str(exc)}
+        if active is not None:
+            detail["run"] = _run_payload(active)
+        raise HTTPException(status_code=409, detail=detail) from exc
     return _run_payload(run)
 
 

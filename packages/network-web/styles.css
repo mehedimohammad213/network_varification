@@ -271,6 +271,13 @@ select:disabled {
   font-size: 0.85rem;
 }
 
+.alert-timer {
+  display: inline-block;
+  margin-left: 0.75rem;
+  color: var(--fail);
+  font-weight: 700;
+}
+
 .results {
   margin-top: 1.25rem;
   overflow: auto;
